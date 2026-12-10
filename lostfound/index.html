@@ -558,8 +558,7 @@ function showMenu(){
    <div class="toggles">
     <button class="tog" id="tWords" aria-pressed="${save.words}">Words-only list (harder)<em>${save.words?'On':'Off'}</em></button>
     <button class="tog" id="tSound" aria-pressed="${save.sound}">Sound<em>${save.sound?'On':'Off'}</em></button>
-   </div>
-   <p class="tag" style="font-size:11px;opacity:.7">Pictures: Microsoft Fluent Emoji (MIT license)</p>`);card.classList.add('menu');
+   </div>`);card.classList.add('menu');
   card.querySelectorAll('.cell').forEach(b=>b.onclick=()=>start(+b.dataset.l));
   $('scoresBtn').onclick=()=>showScores();if($('resume'))$('resume').onclick=closeOverlay;if($('play'))$('play').onclick=()=>start(save.unlocked);
   $('tWords').onclick=()=>{save.words=!save.words;persist();if(L)document.body.classList.toggle('wordsonly',save.words);showMenu()};
