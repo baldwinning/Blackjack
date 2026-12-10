@@ -19,8 +19,10 @@
 html,body{height:100%}
 html,body{touch-action:none;overscroll-behavior:none;-webkit-text-size-adjust:100%}
 :root{padding:0!important}
-html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;margin:0}
-#app{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{position:fixed;top:0;left:0;right:0;width:100%;height:var(--app-h,100%);overflow:hidden;margin:0}
+#app{box-sizing:border-box;height:var(--app-h,100%)}
+.bar{padding-top:calc(10px + env(safe-area-inset-top,0px))!important}
+.tray{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))!important}
 .list,.card{touch-action:pan-y;overscroll-behavior:contain}
 body{background:var(--bg);color:var(--fg);font-family:var(--body);overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 button{font:inherit;color:inherit;cursor:pointer;border:0}
@@ -508,7 +510,7 @@ function coinRain(n){if(reduced)return;for(let i=0;i<n;i++){const im=document.cr
 const HINT_MS=8000;let hintAnim=null;
 $('hintBtn').onclick=()=>{if(!L||L.done||paused)return;const now=performance.now();if(now<L.hintReady)return;
   const left=L.targets.filter(t=>!t.found);if(!left.length)return;const it=left[Math.floor(Math.random()*left.length)];
-  L.hints++;L.hintReady=now+HINT_MS;hintAnim={it,t0:now};if(view.s>view.fit*1.02)centerOn(it.x,it.y);sfx.hint()};
+  L.hints++;L.hintReady=now+HINT_MS;hintAnim={it,t0:now};{const lost=Math.min(25,L.score||0);L.score=(L.score||0)-lost;if(lost){bumpScore();popText(cw/2,60,'-25 hint','#ff5a6e',34,1300)}}if(view.s>view.fit*1.02)centerOn(it.x,it.y);sfx.hint()};
 
 // ---------- tray ----------
 function renderTray(){$('list').innerHTML=L.targets.map((t,i)=>`<div class="chip${t.found?' found':''}" id="c${i}">${IMGF[t.e]?`<img class="e" src="img/${IMGF[t.e]}.webp" alt="">`:`<span class="e">${t.e}</span>`}${cap(t.name)}</div>`).join('');updateCount();document.body.classList.toggle('wordsonly',save.words)}
@@ -547,7 +549,7 @@ function showMenu(){
   const total=Math.max(6,Math.ceil((save.unlocked+1)/6)*6),inGame=L&&!L.done&&L.elapsed>0;
   let cells='';for(let i=1;i<=total;i++){const s=save.stars[i]||0,lk=i>save.unlocked;cells+=`<button class="cell${L&&L.n===i&&inGame?' cur':''}" data-l="${i}" ${lk?'disabled':''} aria-label="Level ${i}">${i}<i>${s?'★'.repeat(s):''}</i></button>`}
   openOverlay(`<div class="head"><div class="logo goldtxt">Lost &amp; Found</div><div class="ribbon">Holiday Edition</div></div>
-   <p class="tag">Find every item on the list. Pinch to zoom, drag to look around. Stuck? Tap Hint.</p>
+   <p class="tag">Find every item on the list. Pinch to zoom, drag to look around. Stuck? Tap Hint (costs 25).</p>
    
    ${inGame?`<button class="big" id="resume">Resume level ${L.n}</button>`:`<button class="big" id="play">${save.unlocked>1?'Continue · Level '+save.unlocked:'Play'}</button>`}
    <button class="big alt" id="scoresBtn">🏆 Top Scores</button>
@@ -605,6 +607,9 @@ let started=false;
 function start(n){started=true;ov.hidden=true;loadImgs(SCENES[(n-1)%SCENES.length]).then(()=>{buildLevel(n);lastSec=-1;closeOverlay()})}
 $('menuBtn').onclick=showMenu;
 
+// ---------- true screen height (iPhone home-screen apps report it short) ----------
+function fitH(){let h=window.innerHeight;if(navigator.standalone&&matchMedia('(orientation: portrait)').matches&&screen.height>h+10)h=screen.height;document.documentElement.style.setProperty('--app-h',h+'px');if(L)resize(false)}
+fitH();addEventListener('resize',fitH);addEventListener('orientationchange',()=>setTimeout(fitH,250));
 // ---------- lock page zoom: only the scene (canvas) zooms ----------
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 document.addEventListener('touchmove',e=>{const sc=e.target.closest&&e.target.closest('.list,.card');if(e.touches.length>1||!sc||sc.scrollHeight<=sc.clientHeight)e.preventDefault()},{passive:false});
