@@ -53,7 +53,7 @@ button{font:inherit; color:inherit}
 header{display:flex; align-items:center; justify-content:space-between; gap:10px; padding-bottom:10px; min-width:0}
 .bank .amt{display:inline-block; text-align:right}
 .brand{font-family:var(--display); font-weight:800; font-size:1.25rem; line-height:1; min-width:0; flex:1 1 auto; overflow:hidden; white-space:nowrap; text-overflow:ellipsis}
-.brand small{display:block; font-family:var(--body); font-weight:800; font-size:.6rem; letter-spacing:.18em; text-transform:uppercase; color:var(--brass); margin-top:4px; white-space:nowrap}
+.brand small{display:block; font-family:var(--body); font-weight:800; font-size:.6rem; letter-spacing:.18em; text-transform:uppercase; color:var(--brass); margin-top:4px; white-space:nowrap; line-height:1.45}
 .hud{display:flex; align-items:center; gap:8px; flex:none}
 .bank{text-align:right; line-height:1.05; margin-right:4px}
 .bank .lbl{font-size:.58rem; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); font-weight:800}
@@ -61,6 +61,9 @@ header{display:flex; align-items:center; justify-content:space-between; gap:10px
 .icon-btn{width:38px; height:38px; border-radius:50%; border:1px solid #ffffff22; background:#ffffff0d; display:grid; place-items:center; cursor:pointer; flex:none}
 .icon-btn svg{width:18px; height:18px}
 .icon-btn.off{opacity:.45}
+.icon-btn:disabled{opacity:.35; cursor:not-allowed}
+.vline{font-size:.62rem; font-weight:800; letter-spacing:.06em; color:var(--muted); margin-top:3px; white-space:nowrap}
+.vline b{color:var(--good); font-variant-numeric:tabular-nums}
 
 /* table */
 .table{
@@ -171,6 +174,9 @@ header{display:flex; align-items:center; justify-content:space-between; gap:10px
 .buy > span{font-size:.62rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:var(--muted)}
 .buy.best{border-color:#d8a74b99; background:#d8a74b14}
 .buy-later{margin-top:14px; max-width:none; width:100%}
+.bank-opts{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px}
+.bank-opts .btn{max-width:none}
+.bank-opts .btn.primary{grid-column:1 / -1}
 .set .btn.sm{flex:0 0 auto}
 .chip span{position:relative; z-index:1; text-shadow:0 1px 1px #00000088}
 
@@ -305,9 +311,10 @@ body{height:100vh;height:100dvh;height:var(--app-h,100dvh);background:#08211f}
 <body>
 <div class="app">
   <header>
-    <div class="brand">Brass Rail<small>Blackjack · no ads, ever</small></div>
+    <div class="brand">Brass Rail<small>Blackjack<br>No ads, ever</small></div>
     <div class="hud">
-      <div class="bank"><div class="lbl">Bankroll</div><div class="amt" id="bank">$1,000</div></div>
+      <div class="bank"><div class="lbl">Bankroll</div><div class="amt" id="bank">$1,000</div><div class="vline" id="vline" hidden>Vault <b id="vault">$0</b></div></div>
+      <button class="icon-btn" id="bankBtn" aria-label="Bank chips to your vault" title="Bank to vault"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="15" rx="2"/><circle cx="12" cy="11.5" r="3.2"/><path d="M12 8.3v1M12 13.7v1M6 19v2M18 19v2"/></svg></button>
       <button class="icon-btn" id="sound" aria-label="Sound" title="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path id="soundWave" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></button>
       <button class="icon-btn" id="menu" aria-label="Stats, awards and settings" title="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
     </div>
@@ -395,6 +402,15 @@ body{height:100vh;height:100dvh;height:var(--app-h,100dvh);background:#08211f}
     <button class="btn ghost buy-later" id="buyCancel">Not now</button>
   </div>
 </div>
+<div class="sheet" id="banksheet" hidden>
+  <div class="scrim" id="bankScrim"></div>
+  <div class="panel buy-panel" role="dialog" aria-modal="true" aria-labelledby="bankTitle">
+    <h3 id="bankTitle">Bank to vault</h3>
+    <p class="lead">Banked chips leave the table for good and count toward your lifetime result.</p>
+    <div class="bank-opts" id="bankOpts"></div>
+    <button class="btn ghost buy-later" id="bankCancel">Not now</button>
+  </div>
+</div>
 <div class="sheet" id="sheet" hidden>
   <div class="scrim" id="scrim"></div>
   <div class="panel" role="dialog" aria-modal="true" aria-label="Menu">
@@ -448,7 +464,7 @@ body{height:100vh;height:100dvh;height:var(--app-h,100dvh);background:#08211f}
       <div class="set"><div><b>Sound</b></div><button class="tog" role="switch" data-key="sound" aria-label="Sound"></button></div>
       <div class="set"><div><b>Vibration</b><span>On phones that support it</span></div><button class="tog" role="switch" data-key="haptics" aria-label="Vibration"></button></div>
       <button class="btn danger" id="reset">Reset bankroll, stats &amp; awards</button>
-      <p class="about">Brass Rail Blackjack · version 3.4 · play money only, no ads, no tracking. Your progress is saved on this device.<br>Keys: H hit · S stand · D double · P split · R surrender · C coach · Space deal · 1–3 hands · M menu</p>
+      <p class="about">Brass Rail Blackjack · version 3.5 · play money only, no ads, no tracking. Your progress is saved on this device.<br>Keys: H hit · S stand · D double · P split · R surrender · C coach · Space deal · 1–3 hands · B bank · M menu</p>
     </div>
   </div>
 </div>
@@ -469,7 +485,7 @@ const freshStats = () => ({ hands:0, w:0, l:0, p:0, bj:0, biggest:0, streak:0, b
 
 let settings = { ...DEFAULTS }, stats = freshStats(), awards = {}, history = [1000], lastBonus = '';
 let shoe = [], cut = 0, needShuffle = false, rc = 0;
-let bank = 1000, shownBank = 1000, bet = 0, baseBet = 25, ins = 0, startBank = 0;
+let vault = 0, bank = 1000, shownBank = 1000, bet = 0, baseBet = 25, ins = 0, startBank = 0;
 let phase = 'bet', busy = false, hands = [], active = 0, dealer = [], holeEl = null, holeShown = false;
 let turnOpen = false, statusText = '';
 
@@ -486,10 +502,10 @@ function load(d){
     settings = { ...DEFAULTS, ...(s.settings || {}) };
     stats = { ...freshStats(), ...(s.stats || {}) };
     awards = s.awards || {}; history = Array.isArray(s.history) && s.history.length ? s.history : [bank];
-    lastBonus = s.lastBonus || ''; baseBet = s.baseBet || 25;
+    lastBonus = s.lastBonus || ''; baseBet = s.baseBet || 25; vault = +s.vault || 0;
   }
 }
-const snapshot = () => ({ bank: (phase === 'play' || phase === 'insurance') ? bank + staked() : bank, settings, stats, awards, history, lastBonus, baseBet });
+const snapshot = () => ({ bank: (phase === 'play' || phase === 'insurance') ? bank + staked() : bank, settings, stats, awards, history, lastBonus, baseBet, vault });
 function save(){ try { localStorage.setItem(STORE, JSON.stringify(snapshot())); } catch(e){} }
 
 /* ---------- shoe & count ---------- */
@@ -532,8 +548,8 @@ const isBJ = h => h.length === 2 && total(h).v === 21;
 const label = (h, natural) => { if (natural && isBJ(h)) return 'BJ'; const t = total(h); return (t.soft && t.v < 21) ? `${t.v - 10}/${t.v}` : String(t.v); };
 const staked = () => hands.reduce((s, h) => s + h.bet, 0) + ins;
 const cur = () => hands[active];
-const canDouble = h => !!h && h.cards.length === 2 && bank >= h.bet && !h.splitAces;
-const canSplit = h => !!h && h.cards.length === 2 && val(h.cards[0]) === val(h.cards[1]) && hands.length < (settings.seats === 1 ? 4 : 5) && bank >= h.bet && !h.splitAces;
+const canDouble = h => !!h && h.cards.length === 2 && bank >= h.bet;
+const canSplit = h => !!h && h.cards.length === 2 && val(h.cards[0]) === val(h.cards[1]) && hands.length < (settings.seats === 1 ? 4 : 5) && bank >= h.bet;
 const canSurrender = h => !!h && settings.surrender && !h.fromSplit && h.cards.length === 2;
 const isNatural = h => !h.fromSplit && isBJ(h.cards);
 const dealerHits = () => { const t = total(dealer); return t.v < 17 || (settings.h17 && t.v === 17 && t.soft); };
@@ -714,6 +730,8 @@ function ui(){
   else if (h && hands.length > 1) hint = `Playing hand ${active + 1} of ${hands.length}`;
   $('hint').textContent = hint;
   $('bonus').hidden = lastBonus === today();
+  $('vline').hidden = !vault; $('vault').textContent = fmt(vault);
+  $('bankBtn').disabled = busy || phase === 'play' || phase === 'insurance' || bank < 5;
   $('sound').classList.toggle('off', !settings.sound); $('soundWave').style.display = settings.sound ? '' : 'none';
 }
 
@@ -877,7 +895,7 @@ async function split(h){
   if (!reduce) moved.animate([{ transform:`translate(${first.left - last.left}px,${first.top - last.top}px)` }, { transform:'none' }], { duration:300, easing:'ease-out' });
   renderBet(); setTotals(); ui(); await wait(320);
   await hitCard(h);
-  if (aces || total(h.cards).v === 21) return advance();
+  if (total(h.cards).v === 21) return advance();
   busy = false; ui();
 }
 async function advance(){
@@ -888,7 +906,7 @@ async function advance(){
     active = i; ui();
     const h = hands[i];
     if (h.cards.length < 2) { await wait(200); await hitCard(h); }
-    if (h.splitAces || total(h.cards).v === 21) return advance();
+    if (total(h.cards).v === 21) return advance();
     busy = false; return ui();
   }
   const live = hands.some(h => !h.surrendered && !h.natural && total(h.cards).v <= 21);
@@ -976,7 +994,7 @@ function renderStats(){
   const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '—';
   const tiles = [
     ['Rounds played', stats.hands.toLocaleString()], ['Win rate', pct(stats.w, stats.w + stats.l)],
-    ['Net vs. buy-ins', (n => (n > 0 ? '+' : '') + fmt(n))(bank - buyins())], ['Blackjacks', stats.bj],
+    ['Lifetime result', (n => (n > 0 ? '+' : '') + fmt(n))(vault + bank - buyins()), true], ['Banked in vault', fmt(vault), true], ['Total bought in', fmt(buyins())], ['Blackjacks', stats.bj],
     ['Biggest win', stats.biggest > 0 ? fmt(stats.biggest) : '—', true], ['Best streak', stats.bestStreak > 0 ? stats.bestStreak + ' wins' : '—'],
     ['Peak bankroll', fmt(stats.peak), true], ['Strategy accuracy', pct(stats.correct, stats.decisions)],
   ];
@@ -1031,7 +1049,7 @@ function reset(){
   if (!resetArmed) { b.textContent = 'Tap again to reset everything'; resetArmed = setTimeout(() => { resetArmed = 0; b.textContent = 'Reset bankroll, stats & awards'; }, 3000); return; }
   clearTimeout(resetArmed); resetArmed = 0; b.textContent = 'Reset bankroll, stats & awards';
   if (busy) return;
-  clearTable(); bank = 0; stats = freshStats(); stats.buyins = 0; stats.peak = 0; awards = {}; history = []; bet = 0; baseBet = 25;
+  clearTable(); bank = 0; vault = 0; stats = freshStats(); stats.buyins = 0; stats.peak = 0; awards = {}; history = []; bet = 0; baseBet = 25;
   newShoe(); animateBank(); renderBet(); renderStats(); renderAwards(); save(); ui();
   closeSheet(); openBuyIn('reset');
 }
@@ -1058,6 +1076,28 @@ function buyIn(v){
   renderBet(); save(); ui(); clack(); winSound(false); confetti(60); toast('Bought in · +' + fmt(v));
 }
 
+/* ---------- vault: bank chips off the table (manual only) ---------- */
+function openBank(){
+  if (phase === 'play' || phase === 'insurance' || busy) { toast('Finish this hand first'); return; }
+  if (bank < 5) { toast('No chips to bank'); return; }
+  const half = Math.floor(bank / 2 / 5) * 5, seen = new Set();
+  const opts = [[100, '$100'], [500, '$500'], [1000, '$1,000'], [5000, '$5,000'], [half, 'Half'], [bank, 'All']]
+    .filter(([v]) => v >= 5 && v <= bank).filter(([v]) => !seen.has(v) && seen.add(v));
+  $('bankOpts').innerHTML = opts.map(([v, l]) => `<button class="btn${l === 'All' ? ' primary' : ''}" data-v="${v}">${l === 'Half' || l === 'All' ? `${l} · ${fmt(v)}` : l}<small>${fmt(bank - v)} stays on the table</small></button>`).join('');
+  $('bankOpts').querySelectorAll('button').forEach(b => b.onclick = () => bankIt(+b.dataset.v));
+  $('banksheet').hidden = false; audio();
+}
+function closeBank(){ $('banksheet').hidden = true; }
+function bankIt(v){
+  if (phase === 'play' || phase === 'insurance' || busy || v > bank || v < 5) return;
+  if (phase === 'done') clearTable();
+  bank -= v; vault += v;
+  history.push(Math.round(bank * 100) / 100); if (history.length > 120) history.shift();
+  bet = Math.min(bet, Math.floor(bank / settings.seats / 5) * 5);
+  animateBank(); closeBank(); renderBet(); save(); ui(); clack(); winSound(false);
+  toast('Banked ' + fmt(v) + ' · vault ' + fmt(vault));
+}
+
 /* ---------- wiring ---------- */
 document.querySelectorAll('#chips .chip').forEach(b => b.addEventListener('click', () => addChip(+b.dataset.v)));
 $('clear').onclick = clearBet; $('max').onclick = maxBet; $('deal').onclick = deal; $('seats').onclick = cycleSeats;
@@ -1074,6 +1114,7 @@ document.querySelectorAll('#tab-settings [data-key]').forEach(g => {
 $('reset').onclick = reset;
 document.querySelectorAll('.buy').forEach(b => b.onclick = () => buyIn(+b.dataset.v));
 $('buyCancel').onclick = closeBuyIn; $('buyScrim').onclick = closeBuyIn;
+$('bankBtn').onclick = openBank; $('bankCancel').onclick = closeBank; $('bankScrim').onclick = closeBank;
 $('buyOpen').onclick = () => { if (phase === 'play' || busy) { toast('Finish this hand first'); return; } closeSheet(); openBuyIn('menu'); };
 $('bonus').onclick = () => {
   if (lastBonus === today()) return;
@@ -1083,11 +1124,13 @@ $('bonus').onclick = () => {
 };
 addEventListener('keydown', e => {
   if (!$('buyin').hidden) { if (e.key === 'Escape') closeBuyIn(); else if (e.key === '1') buyIn(500); else if (e.key === '2') buyIn(1000); else if (e.key === '3') buyIn(5000); return; }
+  if (!$('banksheet').hidden) { if (e.key === 'Escape') closeBank(); return; }
   if (!$('sheet').hidden) { if (e.key === 'Escape') closeSheet(); return; }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.target.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;
   const k = e.key.toLowerCase();
   if (k === 'm') return openSheet();
+  if (k === 'b' && phase !== 'play' && phase !== 'insurance') return openBank();
   if (phase === 'play') { const a = { h:'H', s:'S', d:'D', p:'P', r:'R' }[k]; if (a) act(a); else if (k === 'c') coach(); }
   else if (phase === 'insurance') { if (k === 'i') insurance(true); else if (k === 'n') insurance(false); }
   else if (k === ' ' || k === 'enter') { e.preventDefault(); deal(); }
