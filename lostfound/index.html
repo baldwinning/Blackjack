@@ -18,6 +18,9 @@
 }
 html,body{height:100%}
 html,body{touch-action:none;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+:root{padding:0!important}
+html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;margin:0}
+#app{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 .list,.card{touch-action:pan-y;overscroll-behavior:contain}
 body{background:var(--bg);color:var(--fg);font-family:var(--body);overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 button{font:inherit;color:inherit;cursor:pointer;border:0}
@@ -75,6 +78,12 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 .card{border:7px solid transparent;border-radius:26px;width:100%;max-width:420px;max-height:100%;overflow-y:auto;
   background:radial-gradient(120% 60% at 50% 0%,#8a3ae0 0%,#4a148f 55%,#2c0a55 100%) padding-box,var(--goldbevel) border-box;
   padding:24px 20px 22px;display:flex;flex-direction:column;gap:16px;box-shadow:0 0 0 2.5px var(--ink),0 14px 50px rgba(0,0,0,.6)}
+.card>*{flex-shrink:0}
+.big{display:flex;align-items:center;justify-content:center;line-height:1;padding:4px 14px 0;-webkit-appearance:none;appearance:none}
+.card.menu{gap:12px;padding:18px 18px 18px}
+.card.menu .logo{font-size:42px}
+.card.menu .tag{font-size:14px;margin:0}
+.card.menu .tog{padding:8px 12px}
 .head{display:flex;flex-direction:column;align-items:center;gap:8px}
 .logo{font-family:var(--display);font-weight:400;font-size:54px;line-height:.95;text-align:center;letter-spacing:.02em;text-wrap:balance;-webkit-text-stroke:2.5px var(--ink);filter:drop-shadow(0 5px 0 var(--ink))}
 .ribbon{font-family:var(--display);font-size:16px;letter-spacing:.06em;color:#fff;padding:6px 18px 4px;border-radius:8px;border:2.5px solid var(--ink);transform:rotate(-2deg);
@@ -535,19 +544,20 @@ function openOverlay(html){card.className='card';card.innerHTML=html;ov.hidden=f
 function closeOverlay(){ov.hidden=true;paused=false;last=performance.now()}
 function starStr(n){return '<b>'+'★★★'.slice(0,n)+'</b><span class="off">'+'★★★'.slice(0,3-n)+'</span>'}
 function showMenu(){
-  const total=Math.max(18,Math.ceil((save.unlocked+1)/6)*6),inGame=L&&!L.done&&L.elapsed>0;
+  const total=Math.max(6,Math.ceil((save.unlocked+1)/6)*6),inGame=L&&!L.done&&L.elapsed>0;
   let cells='';for(let i=1;i<=total;i++){const s=save.stars[i]||0,lk=i>save.unlocked;cells+=`<button class="cell${L&&L.n===i&&inGame?' cur':''}" data-l="${i}" ${lk?'disabled':''} aria-label="Level ${i}">${i}<i>${s?'★'.repeat(s):''}</i></button>`}
   openOverlay(`<div class="head"><div class="logo goldtxt">Lost &amp; Found</div><div class="ribbon">Holiday Edition</div></div>
-   <p class="tag">Spot every item on the list. Pinch or scroll to zoom, drag to look around. Wrong taps cost 2 seconds. Stuck? Tap Hint. No ads, no coins, no waiting.</p>
-   <p class="tag" style="font-size:11px;margin-top:-8px">Pictures: Microsoft Fluent Emoji (MIT license)</p>
+   <p class="tag">Find every item on the list. Pinch to zoom, drag to look around. Stuck? Tap Hint.</p>
+   
    ${inGame?`<button class="big" id="resume">Resume level ${L.n}</button>`:`<button class="big" id="play">${save.unlocked>1?'Continue · Level '+save.unlocked:'Play'}</button>`}
    <button class="big alt" id="scoresBtn">🏆 Top Scores</button>
-   <div class="sect">Rooms · Orchard Park Tailgate, Piazza Italia, Christmas Eve</div>
+   <div class="sect">Levels</div>
    <div class="grid">${cells}</div>
    <div class="toggles">
     <button class="tog" id="tWords" aria-pressed="${save.words}">Words-only list (harder)<em>${save.words?'On':'Off'}</em></button>
     <button class="tog" id="tSound" aria-pressed="${save.sound}">Sound<em>${save.sound?'On':'Off'}</em></button>
-   </div>`);
+   </div>
+   <p class="tag" style="font-size:11px;opacity:.7">Pictures: Microsoft Fluent Emoji (MIT license)</p>`);card.classList.add('menu');
   card.querySelectorAll('.cell').forEach(b=>b.onclick=()=>start(+b.dataset.l));
   $('scoresBtn').onclick=()=>showScores();if($('resume'))$('resume').onclick=closeOverlay;if($('play'))$('play').onclick=()=>start(save.unlocked);
   $('tWords').onclick=()=>{save.words=!save.words;persist();if(L)document.body.classList.toggle('wordsonly',save.words);showMenu()};
@@ -597,7 +607,7 @@ $('menuBtn').onclick=showMenu;
 
 // ---------- lock page zoom: only the scene (canvas) zooms ----------
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
-document.addEventListener('touchmove',e=>{if(e.target===cv)return;if(e.touches.length>1||!e.target.closest('.list,.card'))e.preventDefault()},{passive:false});
+document.addEventListener('touchmove',e=>{const sc=e.target.closest&&e.target.closest('.list,.card');if(e.touches.length>1||!sc||sc.scrollHeight<=sc.clientHeight)e.preventDefault()},{passive:false});
 let lastTouchEnd=0;document.addEventListener('touchend',e=>{const t=Date.now();if(t-lastTouchEnd<320&&e.target!==cv&&!e.target.closest('button,input'))e.preventDefault();lastTouchEnd=t},{passive:false});
 document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 
